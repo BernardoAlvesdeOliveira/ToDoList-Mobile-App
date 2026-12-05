@@ -27,4 +27,4 @@ A simple and intuitive mobile application built with **Kotlin** and **Jetpack Co
 
 ## Getting Started
 
-[Download ToDoList APK](app/build/outputs/apk/debug/app-debug.apk)
+[Download ToDoList APK](apk/ToDoList.apk)
