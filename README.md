@@ -27,4 +27,4 @@ A simple and intuitive mobile application built with **Kotlin** and **Jetpack Co
 
 ## Getting Started
 
-[Download ToDoList APK](apk/ToDoList.apk)
+[![Download](https://img.shields.io/badge/Download-Latest%20Release-green?style=for-the-badge&logo=android)](https://github.com/BernardoAlvesdeOliveira/ToDoList-Mobile-App/releases/download/v1.0.0/ToDoList.apk)
