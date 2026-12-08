@@ -40,15 +40,30 @@ import com.example.todolist.data.ToDoDatabaseProvider
 import com.example.todolist.data.ToDoRepositoryImpl
 import com.example.todolist.navigation.addEditRoute
 import com.example.todolist.ui.UiEvent
-import com.example.todolist.ui.feature.addedit.AddEditViewModel
+import android.util.Log
+import android.widget.Toast
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.credentials.exceptions.ClearCredentialException
+import com.example.todolist.auth.Auth
+import kotlinx.coroutines.launch
 
 
 @Composable
 fun listScreen(
-    navigationToAddEditScreen: (id: Long?) -> Unit
+    navigationToAddEditScreen: (id: Long?) -> Unit,
+    onLogout: () -> Unit
 ) {
 
-    val context = LocalContext.current.applicationContext
+    val credentialContext = LocalContext.current
+    val context = credentialContext.applicationContext
     val viewModel = viewModel<ListViewModel> {
         ListViewModel(
             repository = ToDoRepositoryImpl(
@@ -62,6 +77,9 @@ fun listScreen(
     val snackbarHostState = remember {
         SnackbarHostState()
     }
+    val auth = remember { Auth() }
+    val coroutineScope = rememberCoroutineScope()
+    var isSigningOut by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         viewModel.uiEvent.collect { uiEvent ->
@@ -87,6 +105,27 @@ fun listScreen(
     listContent(
         todos = todos,
         snackbarHostState = snackbarHostState,
+        isSigningOut = isSigningOut,
+        onLogout = {
+            if (!isSigningOut) {
+                coroutineScope.launch {
+                    isSigningOut = true
+                    try {
+                        auth.signOut(credentialContext)
+                    } catch (exception: ClearCredentialException) {
+                        Log.e("ListScreen", "Failed to clear Google credential state", exception)
+                        Toast.makeText(
+                            credentialContext,
+                            "A conta foi desconectada, mas não foi possível limpar as credenciais Google.",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    } finally {
+                        isSigningOut = false
+                        onLogout()
+                    }
+                }
+            }
+        },
         onEvent = viewModel::onEvent
     )
 }
@@ -95,9 +134,24 @@ fun listScreen(
 fun listContent(
     todos: List<Todo>,
     snackbarHostState: SnackbarHostState,
-    onEvent: (ListEvent) -> Unit
+    onEvent: (ListEvent) -> Unit,
+    isSigningOut: Boolean = false,
+    onLogout: () -> Unit = {}
 ) {
     Scaffold(
+        topBar = {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TextButton(onClick = onLogout, enabled = !isSigningOut) {
+                    Text(if (isSigningOut) "Saindo..." else "Sair")
+                }
+            }
+        },
 
         // Criando a estrutra do botão principal
         floatingActionButton = {
